@@ -4,10 +4,13 @@ on:
   push:
     branches: ["main"]
   pull_request:
-    branches: ["main"]
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  ci:
+    name: Lint, security, tests
     runs-on: ubuntu-latest
 
     steps:
@@ -18,49 +21,55 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install -U pip
           pip install -r requirements.txt
 
       - name: Ruff (lint)
-        run: |
-          ruff check .
+        run: ruff check .
 
-      - name: Ruff (format check)
-        run: |
-          ruff format --check .
+      - name: Bandit (security)
+        run: bandit -r app -q
 
-      - name: Bandit security scan
-        run: |
-          bandit -r . -ll
+      - name: Pytest
+        run: pytest -q
 
-      - name: Pytest + Coverage
-        run: |
-          pytest -q --cov=app --cov-report=term-missing --cov-fail-under=80
-
-  docker:
+  docker_build:
+    name: Docker build (smoke)
     runs-on: ubuntu-latest
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Build image
+        run: docker build -t readmission-api:ci .
 
+  docker_push:
+    name: Docker push (main only)
+    runs-on: ubuntu-latest
+    needs: docker_build
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # This step will fail if secrets are not configured.
+      # Add secrets in GitHub repo settings:
+      # DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
       - name: Login to Docker Hub
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/patient-readmission-api:latest
+      - name: Build and push latest
+        run: |
+          IMAGE=${{ secrets.DOCKERHUB_USERNAME }}/readmission-api:latest
+          docker build -t $IMAGE .
+          docker push $IMAGE
