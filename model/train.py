@@ -41,9 +41,7 @@ def main():
     y = y_raw.map({"NO": 0, ">30": 1, "<30": 1})
 
     if y.isna().any():
-        raise ValueError(
-            f"Unexpected target values in '{TARGET_COL}': {sorted(y_raw.unique())}"
-        )
+        raise ValueError(f"Unexpected target values in '{TARGET_COL}': {sorted(y_raw.unique())}")
 
     # ---- Features ----
     X = df.drop(columns=[TARGET_COL])

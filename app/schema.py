@@ -12,6 +12,4 @@ class PredictRequest(BaseModel):
 
 class PredictionResponse(BaseModel):
     readmission_prediction: int = Field(..., description="0 = No, 1 = Yes")
-    risk_probability: float = Field(
-        ..., ge=0.0, le=1.0, description="Probability of readmission"
-    )
+    risk_probability: float = Field(..., ge=0.0, le=1.0, description="Probability of readmission")
