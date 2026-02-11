@@ -1,16 +1,15 @@
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
-import joblib
-
-from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, roc_auc_score
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
-from sklearn.impute import SimpleImputer
-from sklearn.metrics import classification_report, roc_auc_score
-from sklearn.linear_model import LogisticRegression
 
 DATA_PATH = Path("data/diabetic_data.csv")
 MODEL_PATH = Path("model/model.pkl")
@@ -42,7 +41,9 @@ def main():
     y = y_raw.map({"NO": 0, ">30": 1, "<30": 1})
 
     if y.isna().any():
-        raise ValueError(f"Unexpected target values in '{TARGET_COL}': {sorted(y_raw.unique())}")
+        raise ValueError(
+            f"Unexpected target values in '{TARGET_COL}': {sorted(y_raw.unique())}"
+        )
 
     # ---- Features ----
     X = df.drop(columns=[TARGET_COL])
@@ -54,14 +55,18 @@ def main():
     numeric_cols = X.select_dtypes(include=["number"]).columns.tolist()
     categorical_cols = [c for c in X.columns if c not in numeric_cols]
 
-    numeric_transformer = Pipeline(steps=[
-        ("imputer", SimpleImputer(strategy="median")),
-    ])
+    numeric_transformer = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="median")),
+        ]
+    )
 
-    categorical_transformer = Pipeline(steps=[
-        ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("onehot", OneHotEncoder(handle_unknown="ignore")),
-    ])
+    categorical_transformer = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore")),
+        ]
+    )
 
     preprocessor = ColumnTransformer(
         transformers=[
@@ -72,10 +77,12 @@ def main():
 
     model = LogisticRegression(max_iter=3000)
 
-    clf = Pipeline(steps=[
-        ("preprocess", preprocessor),
-        ("model", model),
-    ])
+    clf = Pipeline(
+        steps=[
+            ("preprocess", preprocessor),
+            ("model", model),
+        ]
+    )
 
     # Split with stratify to keep class balance stable
     X_train, X_test, y_train, y_test = train_test_split(

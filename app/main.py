@@ -1,6 +1,7 @@
 from fastapi import FastAPI, HTTPException
-from app.schema import PredictRequest, PredictionResponse
-from app.predictor import load_model, predict_readmission, ModelNotFoundError
+
+from app.predictor import ModelNotFoundError, load_model, predict_readmission
+from app.schema import PredictionResponse, PredictRequest
 
 app = FastAPI(title="Patient Readmission Prediction API", version="1.0.0")
 
@@ -19,7 +20,7 @@ def predict(payload: PredictRequest):
         if _model is None:
             _model = load_model()
     except ModelNotFoundError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
     pred, prob = predict_readmission(_model, payload.features)
     return PredictionResponse(readmission_prediction=pred, risk_probability=prob)

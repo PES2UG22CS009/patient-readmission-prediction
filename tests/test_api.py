@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)
@@ -18,6 +19,7 @@ def test_predict_success(monkeypatch):
             return [[0.2, 0.8]]
 
     import app.main as main_mod
+
     main_mod._model = DummyPipeline()
 
     payload = {
@@ -25,7 +27,7 @@ def test_predict_success(monkeypatch):
             "age": 60,
             "length_of_stay": 5,
             "previous_admissions": 1,
-            "medication_count": 3
+            "medication_count": 3,
         }
     }
 

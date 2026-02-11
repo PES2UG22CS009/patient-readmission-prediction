@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import joblib
 import pandas as pd
 
@@ -26,4 +27,3 @@ def predict_readmission(pipeline, features: dict) -> tuple[int, float]:
 
     pred = 1 if proba_1 >= 0.5 else 0
     return pred, proba_1
-
